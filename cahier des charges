@@ -1,1 +1,80 @@
+Introduction
 
+Ce document présente le cahier des charges (Chapitre 3.1) relatif à l'Application de Gestion de Tickets (Version 1.0). Il a pour objectif de poser un cadre clair, complet et directement exploitable pour le développement d'une application desktop légère en Python/Tkinter, sa recette fonctionnelle ainsi que sa future évolution vers une architecture client-serveur (V2).
+
+---
+
+Cahier des Charges — Application de Gestion de Tickets Chapitre 3.1 : Spécifications fonctionnelles & techniques Version 1.0 (Application Desktop Python / Tkinter) & Perspectives d'évolution (V2)
+
+1. Présentation générale et objectifs du projet
+
+1.1 Contexte
+Dans le cadre du suivi des demandes et des incidents, le projet vise à concevoir et livrer une application légère, autonome et fiable permettant de centraliser, suivre et traiter efficacement les tickets de support.
+
+1.2 Objectifs principaux
+- Centraliser les demandes au sein d'une interface graphique simple, claire et rapide d'accès.
+- Assurer la persistance locale des données sans dépendance à un serveur externe complexe pour la version initiale (stockage structuré au format JSON).
+- Garantir un suivi lisible du cycle de vie de chaque demande (ouvert / fermé).
+- Préparer l'évolutivité vers une architecture client-serveur intégrant une API REST, une base de données relationnelle, une gestion multi-utilisateurs et une sécurité renforcée.
+
+2. Périmètre et acteurs
+
+2.1 Périmètre fonctionnel
+- Inclus en V1 (Application Desktop) : création d'un ticket, consultation de la liste des tickets, fermeture d'un ticket, suppression d'un ticket, ainsi que le chargement et la sauvegarde automatiques dans un fichier local (tickets.json).
+- Exclus de la V1 (prévus en V2) : authentification multi-rôles, gestion des pièces jointes, API distante, base de données SQL et notifications par courrier électronique.
+
+2.2 Acteurs du système
+- Utilisateur / Agent support (Acteur principal — V1) : saisit les nouveaux tickets, consulte le tableau de suivi, clôture les demandes résolues et supprime les doublons ou erreurs de saisie.
+- Administrateur (Évolution — V2) : gère les comptes utilisateurs, les droits d'accès (RBAC), les sauvegardes et la supervision technique.
+
+3. Spécifications fonctionnelles
+
+3.1 Exigences fonctionnelles détaillées
+
+| ID | Fonctionnalité | Description détaillée | Règles de gestion | Priorité | | :--- | :--- | :--- | :--- | :--- |
+| RF-01 | Chargement initial | Au lancement de l'application, lecture automatique du fichier tickets.json. | Si le fichier n'existe pas, initialiser une liste vide sans erreur. Encodage UTF-8 obligatoire. | Haute | | RF-02 | Création d'un ticket | Saisie d'un titre et d'une description via un formulaire dédié, puis ajout par clic sur le bouton « Ajouter ». | Le champ Titre est obligatoire (alerte si vide). Identifiant (id) auto-incrémenté (max(id) + 1). Statut initial : "ouvert". | Haute | | RF-03 | Affichage et rafraîchissement | Affichage de l'ensemble des tickets dans un tableau structuré (id, titre, description, statut). | Mise à jour immédiate de l'affichage après chaque ajout, modification ou suppression. | Haute | | RF-04 | Fermeture d'un ticket | Sélection d'une ligne dans le tableau puis clic sur « Fermer le ticket ». | Si aucun ticket n'est sélectionné, afficher un avertissement. Sinon, passer le statut à "fermé" et sauvegarder. | Haute | | RF-05 | Suppression d'un ticket | Sélection d'une ligne dans le tableau puis clic sur « Supprimer le ticket ». | Demander une confirmation explicite (Oui / Non) avant suppression définitive et sauvegarde. | Moyenne | | RF-06 | Persistance des données | Écriture automatique de l'état courant des tickets dans tickets.json. | Sauvegarde déclenchée à chaque action modifiant les données (ajouter, fermer, supprimer) avec une indentation lisible (indent=2). | Haute |
+
+3.2 Structure du modèle de données (tickets.json)
+Chaque ticket est enregistré sous la forme d'un objet JSON respectant le schéma suivant :
+
+{
+  "id": 1,
+  "titre": "Problème de connexion VPN",
+  "description": "Erreur d'authentification lors de l'accès distant",
+  "statut": "ouvert"
+}
+
+4. Spécifications techniques et ergonomie
+
+4.1 Environnement technique
+- Langage : Python 3.x (bibliothèque standard uniquement, aucune dépendance externe requise).
+- Interface graphique (IHM) : tkinter et tkinter.ttk (fenêtre principale 700×420, formulaire LabelFrame, tableau Treeview).
+- Stockage : fichier local tickets.json encodé en UTF-8.
+- Compatibilité : multiplateforme (Linux / Debian, Windows, macOS).
+
+4.2 Architecture de l'interface utilisateur (IHM)
+- Zone supérieure : cadre « Nouveau ticket » regroupant les champs Titre, Description et le bouton d'action Ajouter.
+- Zone centrale : tableau extensible occupant la largeur de la fenêtre avec des colonnes dimensionnées (ID : 50 px, Titre : 180 px, Description : 330 px, Statut : 80 px).
+- Zone inférieure : barre d'actions regroupant Fermer le ticket et Supprimer le ticket.
+- Retours utilisateur : boîtes de dialogue explicites (showwarning, askyesno) afin de prévenir toute erreur de manipulation.
+
+5. Exigences non fonctionnelles et sécurité
+
+- Fiabilité et intégrité : aucune perte de données lors de la fermeture normale de l'application grâce à l'enregistrement immédiat après chaque opération.
+- Performance : temps de réponse quasi instantané (< 100 ms) pour un volume courant de plusieurs centaines de tickets.
+- Maintenabilité : code modulaire séparant la persistance (charger, sauvegarder), la logique métier (ajouter, fermer, supprimer) et l'affichage (rafraichir).
+- Sécurité et conformité (lien avec l'analyse de risques) : restriction des permissions d'accès au fichier tickets.json en environnement multi-utilisateurs et mise en place de sauvegardes régulières. Lors du passage vers une architecture web/API (V2) : chiffrement HTTPS/TLS, authentification forte (MFA et jetons à courte durée de vie), contrôle d'accès par rôle (RBAC) et validation stricte des entrées.
+
+6. Livrables et plan de recette
+
+6.1 Livrables attendus
+1. Code source fonctionnel (main.py) commenté et structuré.
+2. Fichier de données d'exemple (tickets.json).
+3. Documentation projet : diagramme de cas d'utilisation UML, schéma d'architecture, analyse de risques et présent cahier des charges.
+
+6.2 Cahier de tests de recette (Validation)
+
+| Test | Action réalisée | Résultat attendu | Statut | | :--- | :--- | :--- | :--- |
+| T-01 | Lancement sans fichier tickets.json existant | L'application s'ouvre avec un tableau vide sans erreur. | À valider | | T-02 | Clic sur « Ajouter » avec un titre vide | Affichage d'un avertissement ; aucun ticket créé. | À valider | | T-03 | Ajout d'un ticket valide | Le ticket apparaît avec l'ID suivant et le statut ouvert ; tickets.json est mis à jour. | À valider | | T-04 | Clic sur « Fermer le ticket » sans sélection | Affichage d'un avertissement demandant de sélectionner un ticket. | À valider | | T-05 | Fermeture d'un ticket sélectionné | Le statut passe à fermé dans le tableau et dans tickets.json. | À valider | | T-06 | Suppression d'un ticket avec confirmation « Oui » | Le ticket disparaît du tableau et du fichier JSON. | À valider | | T-07 | Redémarrage de l'application | Tous les tickets précédemment enregistrés sont rechargés fidèlement. | À valider |
+
+Note de validation : Ce cahier des charges sert de référence pour la réception fonctionnelle de la version 1.0 et de base de cadrage pour la migration vers l'architecture client-serveur (V2).
